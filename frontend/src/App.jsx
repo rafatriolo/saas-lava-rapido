@@ -128,6 +128,7 @@ const chartYesterday = [0, 0.0, 0.08, 0.14, 0.2, 0.3, 0.48, 0.65, 0.8, 1.0, 1.25
 
 function App() {
   const [mounted, setMounted] = useState(false);
+  const activeHref = '/';
 
   useEffect(() => {
     const frame = requestAnimationFrame(() => setMounted(true));
@@ -176,7 +177,7 @@ function App() {
           {sidebarItems.map((item) => {
             const Icon = item.icon;
             return (
-              <a key={item.label} className={`nav-item ${item.active ? 'active' : ''}`} href={item.href ?? '#'}>
+              <a key={item.label} className={`nav-item ${item.href === activeHref ? 'active' : ''}`} href={item.href ?? '#'}>
                 <Icon size={18} strokeWidth={2} />
                 <span>{item.label}</span>
               </a>

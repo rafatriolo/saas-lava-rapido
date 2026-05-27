@@ -19,22 +19,7 @@ import {
   Wrench
 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
-
-const sidebarItems = [
-  { label: 'Dashboard', icon: LayoutDashboard, href: '/' },
-  { label: 'Atendimentos', icon: Car, href: '/atendimentos.html' },
-  { label: 'Clientes', icon: Users, href: '/clientes.html', active: true },
-  { label: 'Veículos', icon: Car, href: '#' },
-  { label: 'Serviços', icon: Wrench, href: '#' },
-  { label: 'Pacotes e Planos', icon: Package, href: '#' },
-  { label: 'Produtos', icon: Grid2X2, href: '#' },
-  { label: 'Estoque', icon: Grid2X2, href: '#' },
-  { label: 'Financeiro', icon: CircleDollarSign, href: '#' },
-  { label: 'Relatórios', icon: FileText, href: '#' },
-  { label: 'Funcionários', icon: UserRound, href: '#' },
-  { label: 'Promoções', icon: Sparkles, href: '#' },
-  { label: 'Configurações', icon: Settings, href: '#' }
-];
+import { sidebarItems } from './navigation';
 
 const customerFallback = [
   {
@@ -55,6 +40,7 @@ const customerFallback = [
 
 export default function ClientesPage() {
   const [mounted, setMounted] = useState(false);
+  const activeHref = '/clientes.html';
   const [customers, setCustomers] = useState(customerFallback);
   const [query, setQuery] = useState('');
   const [selectedCustomerId, setSelectedCustomerId] = useState(null);
@@ -263,7 +249,7 @@ export default function ClientesPage() {
           {sidebarItems.map((item) => {
             const Icon = item.icon;
             return (
-              <a key={item.label} className={`nav-item ${item.active ? 'active' : ''}`} href={item.href}>
+              <a key={item.label} className={`nav-item ${item.href === activeHref ? 'active' : ''}`} href={item.href}>
                 <Icon size={18} strokeWidth={2} />
                 <span>{item.label}</span>
               </a>

@@ -18,22 +18,7 @@ import {
   TrendingUp
 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
-
-const sidebarItems = [
-  { label: 'Dashboard', icon: LayoutDashboard, href: '/' },
-  { label: 'Atendimentos', icon: Car, href: '/atendimentos.html', active: true },
-  { label: 'Clientes', icon: Users, href: '/clientes.html' },
-  { label: 'Veículos', icon: Car, href: '#' },
-  { label: 'Serviços', icon: Wrench, href: '#' },
-  { label: 'Pacotes e Planos', icon: Package, href: '#' },
-  { label: 'Produtos', icon: Grid2X2, href: '#' },
-  { label: 'Estoque', icon: Grid2X2, href: '#' },
-  { label: 'Financeiro', icon: CircleDollarSign, href: '#' },
-  { label: 'Relatórios', icon: FileText, href: '#' },
-  { label: 'Funcionários', icon: UserRound, href: '#' },
-  { label: 'Promoções', icon: Sparkles, href: '#' },
-  { label: 'Configurações', icon: Settings, href: '#' }
-];
+import { sidebarItems } from './navigation';
 
 const attendanceFallback = [
   {
@@ -86,6 +71,7 @@ const initialForm = {
 
 export default function AttendantsPage() {
   const [mounted, setMounted] = useState(false);
+  const activeHref = '/atendimentos.html';
   const [bookings, setBookings] = useState(attendanceFallback);
   const [services, setServices] = useState([
     { id: 1, name: 'Lavagem Completa' },
@@ -253,7 +239,7 @@ export default function AttendantsPage() {
           {sidebarItems.map((item) => {
             const Icon = item.icon;
             return (
-              <a key={item.label} className={`nav-item ${item.active ? 'active' : ''}`} href={item.href}>
+              <a key={item.label} className={`nav-item ${item.href === activeHref ? 'active' : ''}`} href={item.href}>
                 <Icon size={18} strokeWidth={2} />
                 <span>{item.label}</span>
               </a>
