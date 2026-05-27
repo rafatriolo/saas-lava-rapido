@@ -1,22 +1,12 @@
 import {
   CalendarDays,
-  Car,
   ChevronDown,
-  CircleDollarSign,
-  FileText,
-  Grid2X2,
-  LayoutDashboard,
   Menu,
-  Package,
   Search,
-  Settings,
-  Sparkles,
   Pencil,
   Trash2,
-  UserRound,
   Users,
   Wallet,
-  Wrench
 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { sidebarItems } from './navigation';
@@ -43,6 +33,8 @@ export default function ClientesPage() {
   const activeHref = '/clientes.html';
   const [customers, setCustomers] = useState(customerFallback);
   const [query, setQuery] = useState('');
+  const [newCustomerDraft, setNewCustomerDraft] = useState({ name: '', phone: '' });
+  const [createStatus, setCreateStatus] = useState('idle');
   const [selectedCustomerId, setSelectedCustomerId] = useState(null);
   const [selectedCustomer, setSelectedCustomer] = useState(null);
   const [selectedCustomerStatus, setSelectedCustomerStatus] = useState('idle');
@@ -75,6 +67,21 @@ export default function ClientesPage() {
     loadCustomers();
     return () => controller.abort();
   }, []);
+
+  async function refreshCustomers() {
+    const apiBase = import.meta.env.VITE_API_URL ?? 'http://localhost:5000/api';
+    try {
+      const response = await fetch(`${apiBase}/customers`);
+      if (!response.ok) {
+        throw new Error('load failed');
+      }
+
+      const data = await response.json();
+      setCustomers(Array.isArray(data) ? data : customerFallback);
+    } catch {
+      setCustomers(customerFallback);
+    }
+  }
 
   useEffect(() => {
     function handleKeyDown(event) {
@@ -147,6 +154,34 @@ export default function ClientesPage() {
 
   function closeCustomerModal() {
     setSelectedCustomerId(null);
+  }
+
+  async function handleCustomerCreate(event) {
+    event.preventDefault();
+
+    const apiBase = import.meta.env.VITE_API_URL ?? 'http://localhost:5000/api';
+
+    try {
+      setCreateStatus('saving');
+      const response = await fetch(`${apiBase}/customers`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: newCustomerDraft.name.trim(),
+          phone: newCustomerDraft.phone
+        })
+      });
+
+      if (!response.ok) {
+        throw new Error('create failed');
+      }
+
+      setNewCustomerDraft({ name: '', phone: '' });
+      setCreateStatus('saved');
+      await refreshCustomers();
+    } catch {
+      setCreateStatus('error');
+    }
   }
 
   async function handleCustomerSave(event) {
@@ -283,13 +318,28 @@ export default function ClientesPage() {
         </header>
 
         <section className="clientes-section">
-          <div className="attendance-header">
-            <div>
+          <section className="module-hero-panel panel-card">
+            <div className="module-hero-copy">
               <p className="attendance-kicker">Clientes</p>
               <h2>Base de clientes cadastrados</h2>
               <p>Lista vinda direto do banco de dados, com telefone, placa e data de criação.</p>
+              <div className="module-hero-tags">
+                <span>Cadastro vivo</span>
+                <span>{stats.total} clientes</span>
+                <span>{stats.withPlate} com veículo</span>
+              </div>
             </div>
-          </div>
+            <div className="module-hero-spotlight clients-hero-spotlight">
+              <span className="module-spotlight-label">Clientes</span>
+              <strong>{stats.total}</strong>
+              <p>clientes ativos na base</p>
+              <div className="module-spotlight-bars" aria-hidden="true">
+                <span />
+                <span />
+                <span />
+              </div>
+            </div>
+          </section>
 
           <section className="clientes-stats-grid">
             <article className="clientes-stat-card">
@@ -306,49 +356,122 @@ export default function ClientesPage() {
             </article>
           </section>
 
-          <article className="panel-card clientes-list-card">
-            <div className="panel-head">
-              <h2>Clientes do banco</h2>
-              <div className="clientes-search">
-                <Search size={16} />
-                <input
-                  value={query}
-                  onChange={(event) => setQuery(event.target.value)}
-                  placeholder="Buscar por nome, telefone ou placa"
-                />
-              </div>
-            </div>
-
-            <div className="clientes-table-head">
-              <span>Cliente</span>
-              <span>Telefone</span>
-              <span>Placa</span>
-              <span>Criado em</span>
-            </div>
-
-            <div className="clientes-list">
-              {filteredCustomers.map((customer) => (
-                <button type="button" className="clientes-row clientes-row-button" key={customer.id} onClick={() => openCustomer(customer.id)}>
-                  <div className="clientes-name">
-                    <div className="clientes-avatar">{getInitials(customer.name)}</div>
-                    <div>
-                      <strong>{customer.name}</strong>
-                      <span>ID {customer.id}</span>
-                    </div>
-                  </div>
-                  <span>{formatPhone(customer.phone)}</span>
-                  <span>{formatPlate(customer.latest_vehicle_plate || customer.plate)}</span>
-                  <span>{formatDate(customer.created_at)}</span>
-                </button>
-              ))}
-
-              {filteredCustomers.length === 0 ? (
-                <div className="clientes-empty">
-                  Nenhum cliente encontrado para essa busca.
+          <div className="module-workspace clientes-workspace">
+            <article className="panel-card clientes-list-card">
+              <div className="panel-head">
+                <div>
+                  <h2>Clientes do banco</h2>
+                  <span className="panel-subtitle">Clique em qualquer linha para ver detalhes, editar ou excluir.</span>
                 </div>
-              ) : null}
-            </div>
-          </article>
+                <div className="clientes-search">
+                  <Search size={16} />
+                  <input
+                    value={query}
+                    onChange={(event) => setQuery(event.target.value)}
+                    placeholder="Buscar por nome, telefone ou placa"
+                  />
+                </div>
+              </div>
+
+              <div className="clientes-table-head">
+                <span>Cliente</span>
+                <span>Telefone</span>
+                <span>Placa</span>
+                <span>Criado em</span>
+              </div>
+
+              <div className="clientes-list">
+                {filteredCustomers.map((customer) => (
+                  <button type="button" className="clientes-row clientes-row-button" key={customer.id} onClick={() => openCustomer(customer.id)}>
+                    <div className="clientes-name">
+                      <div className="clientes-avatar">{getInitials(customer.name)}</div>
+                      <div>
+                        <strong>{customer.name}</strong>
+                        <span>ID {customer.id}</span>
+                      </div>
+                    </div>
+                    <span>{formatPhone(customer.phone)}</span>
+                    <span>{formatPlate(customer.latest_vehicle_plate || customer.plate)}</span>
+                    <span>{formatDate(customer.created_at)}</span>
+                  </button>
+                ))}
+
+                {filteredCustomers.length === 0 ? (
+                  <div className="clientes-empty">
+                    Nenhum cliente encontrado para essa busca.
+                  </div>
+                ) : null}
+              </div>
+            </article>
+
+            <aside className="module-side-stack">
+              <article className="panel-card module-rail-card">
+                <div className="panel-head">
+                  <h2>Novo cliente</h2>
+                </div>
+                <form className="module-quick-form" onSubmit={handleCustomerCreate}>
+                  <label>
+                    Nome
+                    <input
+                      value={newCustomerDraft.name}
+                      onChange={(event) => setNewCustomerDraft((current) => ({ ...current, name: event.target.value }))}
+                      placeholder="Nome do cliente"
+                    />
+                  </label>
+                  <label>
+                    Telefone
+                  <input
+                    value={newCustomerDraft.phone}
+                    onChange={(event) => setNewCustomerDraft((current) => ({ ...current, phone: maskPhoneInput(event.target.value) }))}
+                    placeholder="(11) 99999-9999"
+                    inputMode="numeric"
+                  />
+                  </label>
+                  <button className="primary-cta module-quick-cta" type="submit" disabled={createStatus === 'saving'}>
+                    {createStatus === 'saving' ? 'Salvando...' : 'Adicionar cliente'}
+                  </button>
+                  {createStatus === 'saved' ? <p className="form-feedback success">Cliente criado com sucesso.</p> : null}
+                  {createStatus === 'error' ? <p className="form-feedback error">Não foi possível criar o cliente.</p> : null}
+                </form>
+              </article>
+
+              <article className="panel-card module-rail-card">
+                <div className="panel-head">
+                  <h2>Resumo da base</h2>
+                </div>
+                <div className="module-rail-points">
+                  <div className="module-rail-point">
+                    <span>Hoje</span>
+                    <strong>{stats.recent}</strong>
+                    <small>clientes novos cadastrados</small>
+                  </div>
+                  <div className="module-rail-point">
+                    <span>Veículos</span>
+                    <strong>{stats.withPlate}</strong>
+                    <small>cadastros com placa vinculada</small>
+                  </div>
+                  <div className="module-rail-point">
+                    <span>Busca</span>
+                    <strong>{filteredCustomers.length}</strong>
+                    <small>resultado(s) exibidos agora</small>
+                  </div>
+                </div>
+              </article>
+
+              <article className="panel-card module-rail-card module-accent-card">
+                <div className="panel-head">
+                  <h2>Fluxo do cadastro</h2>
+                </div>
+                <p className="module-accent-copy">
+                  Abra um cliente para editar dados, conferir veículos vinculados e revisar os últimos atendimentos.
+                </p>
+                <div className="module-accent-chip">
+                  <span />
+                  Cadastro unificado
+                </div>
+              </article>
+            </aside>
+          </div>
         </section>
 
         {selectedCustomerId ? (
@@ -414,7 +537,7 @@ function CustomerDetailsModal({
                   Telefone
                   <input
                     value={draft.phone}
-                    onChange={(event) => setDraft((current) => ({ ...current, phone: formatPhone(event.target.value) }))}
+                    onChange={(event) => setDraft((current) => ({ ...current, phone: maskPhoneInput(event.target.value) }))}
                     placeholder="(11) 99999-9999"
                     inputMode="numeric"
                   />
@@ -503,6 +626,16 @@ function formatPhone(value) {
   const digits = String(value || '').replace(/\D/g, '').slice(0, 11);
 
   if (!digits) return '--';
+  if (digits.length <= 2) return `(${digits}`;
+  if (digits.length <= 6) return `(${digits.slice(0, 2)}) ${digits.slice(2)}`;
+  if (digits.length <= 10) return `(${digits.slice(0, 2)}) ${digits.slice(2, 6)}-${digits.slice(6)}`;
+  return `(${digits.slice(0, 2)}) ${digits.slice(2, 7)}-${digits.slice(7)}`;
+}
+
+function maskPhoneInput(value) {
+  const digits = String(value || '').replace(/\D/g, '').slice(0, 11);
+
+  if (!digits) return '';
   if (digits.length <= 2) return `(${digits}`;
   if (digits.length <= 6) return `(${digits.slice(0, 2)}) ${digits.slice(2)}`;
   if (digits.length <= 10) return `(${digits.slice(0, 2)}) ${digits.slice(2, 6)}-${digits.slice(6)}`;

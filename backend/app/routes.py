@@ -157,8 +157,22 @@ def update_customer(customer_id: int):
 def delete_customer(customer_id: int):
     customer = Customer.query.get_or_404(customer_id)
 
+    booking_ids = [booking.id for booking in Booking.query.filter_by(customer_id=customer.id).all()]
+    loyalty_account = LoyaltyAccount.query.filter_by(customer_id=customer.id).first()
+
+    if booking_ids:
+        WorkOrder.query.filter(WorkOrder.booking_id.in_(booking_ids)).delete(synchronize_session=False)
+        VehicleChecklist.query.filter(VehicleChecklist.booking_id.in_(booking_ids)).delete(synchronize_session=False)
+        Booking.query.filter(Booking.id.in_(booking_ids)).delete(synchronize_session=False)
+
+    if loyalty_account:
+        LoyaltyTransaction.query.filter_by(loyalty_account_id=loyalty_account.id).delete(synchronize_session=False)
+        db.session.delete(loyalty_account)
+
     Booking.query.filter_by(customer_id=customer.id).delete(synchronize_session=False)
     Vehicle.query.filter_by(customer_id=customer.id).delete(synchronize_session=False)
+    VehicleChecklist.query.filter_by(customer_id=customer.id).delete(synchronize_session=False)
+    NotificationLog.query.filter_by(customer_id=customer.id).delete(synchronize_session=False)
     db.session.delete(customer)
     db.session.commit()
 
@@ -190,6 +204,7 @@ def list_vehicles():
             {
                 "id": vehicle.id,
                 "customer_id": vehicle.customer_id,
+                "customer": vehicle.customer.name if vehicle.customer else None,
                 "plate": vehicle.plate,
                 "model": vehicle.model,
                 "color": vehicle.color,
@@ -207,8 +222,22 @@ def create_vehicle():
     if errors:
         return jsonify({"errors": errors}), 400
 
+    customer_id = payload.get("customer_id")
+    if customer_id in ("", None):
+        customer_id = None
+    else:
+        try:
+            customer_id = int(customer_id)
+        except (TypeError, ValueError):
+            return jsonify({"errors": {"customer_id": "invalid"}}), 400
+
+    if customer_id is not None:
+        customer = Customer.query.get(customer_id)
+        if not customer:
+            return jsonify({"errors": {"customer_id": "invalid"}}), 400
+
     vehicle = Vehicle(
-        customer_id=payload.get("customer_id"),
+        customer_id=customer_id,
         plate=normalize_plate(payload["plate"]),
         model=payload["model"].strip(),
         color=(payload.get("color") or None),
